@@ -1,0 +1,4681 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+
+<meta charset="UTF-8">
+
+<meta name="viewport"
+content="width=device-width, initial-scale=1.0">
+
+<title>Transport Paper & PPW Separator</title>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+
+<script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js"></script>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+
+<style>
+
+* {
+    box-sizing: border-box;
+}
+
+body {
+    font-family: Arial, sans-serif;
+    background: #edf2f7;
+    color: #24364b;
+    margin: 0;
+    padding: 18px;
+}
+
+.container {
+    max-width: 1250px;
+    margin: auto;
+}
+
+header {
+    background: #17365d;
+    color: white;
+    padding: 25px;
+    border-radius: 10px;
+}
+
+header h1 {
+    margin: 0 0 10px;
+}
+
+.panel {
+    background: white;
+    padding: 20px;
+    margin-top: 17px;
+    border-radius: 9px;
+    box-shadow: 0 2px 8px #0001;
+}
+
+button {
+    background: #1769aa;
+    color: white;
+    border: 0;
+    padding: 11px 17px;
+    margin: 5px;
+    border-radius: 5px;
+    cursor: pointer;
+}
+
+button:hover:not(:disabled) {
+    background: #105184;
+}
+
+button:disabled {
+    background: #999;
+    cursor: not-allowed;
+}
+
+.upload {
+    padding: 30px;
+    border: 2px dashed #1769aa;
+    text-align: center;
+    background: #f7fbff;
+    border-radius: 8px;
+}
+
+.progress {
+    height: 20px;
+    background: #ddd;
+    border-radius: 10px;
+    overflow: hidden;
+}
+
+#bar {
+    height: 100%;
+    width: 0%;
+    background: #16834a;
+    transition: width .2s;
+}
+
+.mapping {
+    display: grid;
+    grid-template-columns:
+        repeat(auto-fit, minmax(175px, 1fr));
+    gap: 8px;
+}
+
+.mapping div {
+    background: #edf4fb;
+    padding: 12px;
+    border-radius: 5px;
+}
+
+.tablewrap {
+    overflow-x: auto;
+}
+
+table {
+    width: 100%;
+    border-collapse: collapse;
+    min-width: 1000px;
+}
+
+th, td {
+    border: 1px solid #ddd;
+    padding: 8px;
+    text-align: left;
+}
+
+th {
+    background: #eaf1f8;
+}
+
+td input {
+    width: 100%;
+    min-width: 80px;
+    padding: 7px;
+    border: 1px solid #ccc;
+}
+
+input[type="number"] {
+    padding: 9px;
+    width: 110px;
+}
+
+.warning {
+    background: #fff4df;
+    border-left: 5px solid #d99600;
+    padding: 14px;
+    margin-top: 10px;
+}
+
+.info {
+    background: #e8f6ed;
+    border-left: 5px solid #16834a;
+    padding: 14px;
+}
+
+.group, .file {
+    background: #edf4fb;
+    padding: 12px;
+    margin: 8px 0;
+    border-radius: 6px;
+}
+
+.group {
+    border: 1px solid #c9ddec;
+}
+
+.group h3 {
+    margin-top: 0;
+}
+
+.small {
+    font-size: 13px;
+    color: #667788;
+}
+
+.review {
+    background: #fff0c8;
+}
+
+#ocrDebug {
+    white-space: pre-wrap;
+    background: #f3f5f7;
+    padding: 15px;
+    max-height: 450px;
+    overflow: auto;
+    font-size: 12px;
+}
+
+#blankPanel {
+    display: none;
+    border: 2px solid #d99600;
+}
+
+#blankDecision {
+    font-weight: bold;
+}
+
+.good {
+    color: #16834a;
+    font-weight: bold;
+}
+
+.bad {
+    color: #b42318;
+    font-weight: bold;
+}
+
+button:focus-visible,
+input:focus-visible {
+    outline: 3px solid #e5a500;
+    outline-offset: 2px;
+}
+
+@media(max-width:600px) {
+    body {
+        padding: 8px;
+    }
+
+    .panel {
+        padding: 13px;
+    }
+
+    header {
+        padding: 17px;
+    }
+}
+
+</style>
+
+</head>
+
+<body>
+
+<div class="container">
+
+<header>
+
+<h1>TRANSPORT PAPER & PPW SEPARATOR</h1>
+
+<p>
+Enhanced transport recognition with OCR,
+supplier PPW protection, blank-page detection
+and automatic PDF separation.
+</p>
+
+<p>
+<strong>Filename Format:</strong>
+BU SUPPLIER_NAME DELIVERY_NUMBER.pdf
+</p>
+
+</header>
+
+
+<!-- UPLOAD -->
+
+<section class="panel">
+
+<h2>1. Upload Combined PDF</h2>
+
+<div class="upload">
+
+<input
+type="file"
+id="files"
+accept=".pdf,application/pdf">
+
+<p>
+Select one combined PDF containing transport paperwork
+followed by supplier PPW.
+</p>
+
+</div>
+
+<button id="scanBtn">
+START SCANNING
+</button>
+
+<button id="resetBtn">
+RESET
+</button>
+
+</section>
+
+
+<!-- SETTINGS -->
+
+<section class="panel">
+
+<h2>2. Recognition Settings</h2>
+
+<label>
+<input type="checkbox" id="enhancedOCR" checked>
+Enhanced OCR for unclear documents
+</label>
+
+<br><br>
+
+<label>
+<input type="checkbox" id="headerOCR" checked>
+Separate transport header OCR
+</label>
+
+<br><br>
+
+<label>
+<input type="checkbox" id="ocrEvery" checked>
+OCR every nonblank page
+</label>
+
+<div class="warning">
+
+<strong>Recommended:</strong>
+
+<p>
+Keep all three settings enabled for scanned paperwork.
+The application will use multiple OCR results to identify
+transport-specific evidence.
+</p>
+
+</div>
+
+</section>
+
+
+<!-- BUSINESS UNIT -->
+
+<section class="panel">
+
+<h2>3. Business Unit Master</h2>
+
+<div class="mapping" id="buMaster"></div>
+
+</section>
+
+
+<!-- VALIDATION -->
+
+<section class="panel">
+
+<h2>4. Transport Recognition Rules</h2>
+
+<div class="info">
+
+<p>
+<strong>Transport paperwork is identified using:</strong>
+</p>
+
+<ul>
+
+<li>Transport Delivery No.</li>
+
+<li>Loading Station / Unloading Station</li>
+
+<li>Origin / Destination</li>
+
+<li>Unloading Sequence</li>
+
+<li>Delivery 1/1, 5/7, 6/7 or 7/7</li>
+
+<li>Measurements</li>
+
+<li>Weight / Volume / Length</li>
+
+<li>Transport item table</li>
+
+<li>EMG XDK destination</li>
+
+<li>Trimble when present</li>
+
+</ul>
+
+<p>
+<strong>
+Station headings are not mandatory when
+other strong transport evidence is recognised.
+</strong>
+</p>
+
+<p>
+Supplier Advice Notes and invoices cannot
+create new groups merely because they contain
+their own delivery numbers.
+</p>
+
+</div>
+
+</section>
+
+
+<!-- PROGRESS -->
+
+<section class="panel">
+
+<h2>5. Scanning Progress</h2>
+
+<div class="progress">
+<div id="bar"></div>
+</div>
+
+<p id="status" role="status" aria-live="polite">
+Waiting for PDF...
+</p>
+
+</section>
+
+
+<!-- BLANK PAGE CONFIRMATION -->
+
+<section class="panel" id="blankPanel">
+
+<h2>6. Blank Pages Detected</h2>
+
+<p id="blankMessage"></p>
+
+<div class="warning">
+
+<strong>
+Would you like to include the detected blank pages
+in the separated PDF files?
+</strong>
+
+<p>
+YES: Keep blank pages in their original positions.
+</p>
+
+<p>
+NO: Exclude detected blank pages from the output.
+</p>
+
+<p>
+The original combined PDF will remain unchanged.
+</p>
+
+</div>
+
+<button id="keepBlankBtn">
+YES - KEEP BLANK PAGES
+</button>
+
+<button id="removeBlankBtn">
+NO - REMOVE BLANK PAGES
+</button>
+
+<p id="blankDecision" aria-live="polite"></p>
+
+</section>
+
+
+<!-- RESULTS -->
+
+<section class="panel">
+
+<h2>7. Scanning Results</h2>
+
+<p>
+Transport Groups:
+<b id="totalPackets">0</b>
+</p>
+
+<p>
+Pages Scanned:
+<b id="totalPages">0</b>
+</p>
+
+<p>
+Unassigned Pages:
+<b id="unassigned">0</b>
+</p>
+
+<p>
+Possible Blank Pages:
+<b id="blankCount">0</b>
+</p>
+
+<div class="tablewrap">
+
+<table>
+
+<thead>
+
+<tr>
+
+<th>Transport Delivery</th>
+<th>BU Code</th>
+<th>BU Name</th>
+<th>Supplier Name</th>
+<th>Supplier Code</th>
+<th>Start Page</th>
+<th>Pages</th>
+<th>Recognition</th>
+<th>Action</th>
+
+</tr>
+
+</thead>
+
+<tbody id="results"></tbody>
+
+</table>
+
+</div>
+
+</section>
+
+
+<!-- PAGE DIAGNOSTIC -->
+
+<section class="panel">
+
+<h2>8. Page Recognition Diagnostic</h2>
+
+<div class="tablewrap">
+
+<table style="min-width:800px">
+
+<thead>
+
+<tr>
+
+<th>Page</th>
+<th>Classification</th>
+<th>Delivery Candidate</th>
+<th>Transport Evidence</th>
+<th>OCR Method</th>
+
+</tr>
+
+</thead>
+
+<tbody id="pageDiagnostics"></tbody>
+
+</table>
+
+</div>
+
+</section>
+
+
+<!-- OCR TEXT -->
+
+<section class="panel">
+
+<h2>9. OCR Text Diagnostic</h2>
+
+<pre id="ocrDebug">Waiting for OCR...</pre>
+
+</section>
+
+
+<!-- GROUPING -->
+
+<section class="panel">
+
+<h2>10. Page Grouping Preview</h2>
+
+<div id="groupingResults"></div>
+
+</section>
+
+
+<!-- MANUAL CORRECTION -->
+
+<section class="panel">
+
+<h2>11. Manual Group Correction</h2>
+
+<p>
+If OCR misses a genuine transport start,
+enter the correct page number.
+</p>
+
+<label for="manualPage">
+<strong>Transport Start Page:</strong>
+</label>
+
+<input
+type="number"
+id="manualPage"
+min="1"
+step="1">
+
+<button id="addGroupBtn" disabled>
+ADD TRANSPORT START PAGE
+</button>
+
+</section>
+
+
+<!-- UNASSIGNED -->
+
+<section class="panel">
+
+<h2>12. Unassigned Pages</h2>
+
+<div id="unassignedList"></div>
+
+</section>
+
+
+<!-- DOWNLOAD -->
+
+<section class="panel">
+
+<h2>13. Download Separated Documents</h2>
+
+<div id="fileNames"></div>
+
+<button id="confirmBtn" disabled>
+CONFIRM FILES
+</button>
+
+<button id="downloadBtn" disabled>
+DOWNLOAD ALL PDF FILES
+</button>
+
+</section>
+
+</div>
+
+
+<script>
+
+"use strict";
+
+/* =====================================================
+   LIBRARY SETUP
+===================================================== */
+
+pdfjsLib.GlobalWorkerOptions.workerSrc =
+"https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+
+const $ = id => document.getElementById(id);
+
+
+/* =====================================================
+   BUSINESS UNIT MASTER
+===================================================== */
+
+const BU = [
+
+["J0", "CAB", ["CAB"]],
+
+["J1", "COMPACT", ["COMPACT"]],
+
+["J2", "HEAVY", ["HEAVY"]],
+
+["J3", "POWER SYSTEM",
+["POWER SYSTEM", "POWERSYSTEM"]],
+
+["J4", "SERVICE", ["SERVICE"]],
+
+["J5", "LOADALL", ["LOADALL"]],
+
+["J6", "EARTHMOVERS",
+["EARTHMOVERS", "EARTH MOVERS"]],
+
+["J7", "LANDPOWER",
+["LANDPOWER", "LAND POWER"]],
+
+["J8", "BACKHOE",
+["BACKHOE", "BACK HOE"]],
+
+["JX", "ATTACHMENT", ["ATTACHMENT"]],
+
+["JY", "TRANSMISSION",
+["TRANSMISSION", "DRIVEBOX", "GEARBOX"]],
+
+["JZ", "HYDRAULIC",
+["HBU", "HYDRAULIC", "HYDRAULICS"]]
+
+];
+
+$("buMaster").replaceChildren(
+
+    ...BU.map(b => {
+
+        const div =
+            document.createElement("div");
+
+        div.textContent =
+            b[0] + " - " + b[1];
+
+        return div;
+
+    })
+
+);
+
+
+/* =====================================================
+   GLOBAL VARIABLES
+===================================================== */
+
+let packets = [];
+
+let unassigned = [];
+
+let pageRecords = [];
+
+let blankPages = [];
+
+let sourceBytes = null;
+
+let totalDocumentPages = 0;
+
+let worker = null;
+
+let scanning = false;
+
+let prepared = false;
+
+let keepBlankPages = null;
+
+
+/* =====================================================
+   STATUS
+===================================================== */
+
+function status(message) {
+
+    $("status").textContent = message;
+
+}
+
+
+/* =====================================================
+   NORMALISE TEXT
+===================================================== */
+
+function normalize(text) {
+
+    return String(text || "")
+
+        .toUpperCase()
+
+        .replace(/\u00A0/g, " ")
+
+        .replace(/[^A-Z0-9]+/g, " ")
+
+        .replace(/\s+/g, " ")
+
+        .trim();
+
+}
+
+
+/* =====================================================
+   CLEAN FILE NAME
+===================================================== */
+
+function clean(text) {
+
+    return String(text || "UNKNOWN")
+
+        .replace(/[<>:"/\\|?*\x00-\x1F]/g, "_")
+
+        .replace(/[. ]+$/g, "")
+
+        .trim()
+
+        .slice(0, 100) ||
+
+        "UNKNOWN";
+
+}
+
+
+/* =====================================================
+   FILE NAME
+===================================================== */
+
+function filename(packet) {
+
+    return (
+
+        clean(packet.buCode) +
+
+        " " +
+
+        clean(packet.supplier) +
+
+        " " +
+
+        clean(packet.delivery) +
+
+        ".pdf"
+
+    );
+
+}
+
+
+/* =====================================================
+   DELIVERY NUMBER EXTRACTION
+
+   OCR VARIATIONS:
+
+   Delivery No. 452752
+
+   Delivery N0 452752
+
+   Delivery Number 452752
+
+   Delivery No:
+   452752
+
+   Delivery number can appear anywhere
+   in the extracted text.
+===================================================== */
+
+function extractDelivery(text) {
+
+    const raw =
+        String(text || "")
+
+            .toUpperCase()
+
+            .replace(/\u00A0/g, " ");
+
+
+    const patterns = [
+
+        /\bDELIVERY\s*N[O0]\.?\s*[:#=\-]?\s*(\d{5,12})\b/i,
+
+        /\bDELIVERY\s*NUMBER\s*[:#=\-]?\s*(\d{5,12})\b/i,
+
+        /\bDELIVERY\s*#\s*(\d{5,12})\b/i,
+
+        /\bDELIVERY\s*N[O0]\.?\s*[\r\n]+\s*(\d{5,12})\b/i
+
+    ];
+
+
+    for (const pattern of patterns) {
+
+        const match =
+            raw.match(pattern);
+
+        if (match) {
+
+            return match[1];
+
+        }
+
+    }
+
+    return "";
+
+}
+
+
+/* =====================================================
+   IMPROVED TRANSPORT VALIDATION
+
+   MAIN FIX:
+
+   YOUR DIAGNOSTIC SHOWED:
+
+   Page 1:
+   Delivery 452752
+   Station false
+   Sequence true
+
+   Page 7:
+   Delivery 452759
+   Station false
+   Sequence true
+
+   Page 13:
+   Delivery 452757
+   Station false
+   Sequence true
+
+   THESE ARE GENUINE TRANSPORT PAGES.
+
+   STATION HEADINGS ARE NO LONGER
+   MANDATORY WHEN DELIVERY NUMBER,
+   UNLOADING SEQUENCE AND OTHER
+   TRANSPORT EVIDENCE ARE PRESENT.
+
+   SUPPLIER ADVICE NOTES ARE EXCLUDED.
+===================================================== */
+
+function validateTransportPaper(text) {
+
+    const clean =
+        normalize(text);
+
+    const deliveryCandidate =
+        extractDelivery(text);
+
+
+    /* =====================================
+       STATION HEADINGS
+    ===================================== */
+
+    const loading =
+        /\bLOADING STATION\b/.test(clean);
+
+    const unloading =
+        /\bUNLOADING STATION\b/.test(clean);
+
+    const origin =
+        /\bORIGIN\b/.test(clean);
+
+    const destination =
+        /\bDESTINATION\b/.test(clean);
+
+
+    const stationPair =
+
+        (loading || origin) &&
+
+        (unloading || destination);
+
+
+    const partialStation =
+
+        loading ||
+
+        unloading ||
+
+        origin ||
+
+        destination;
+
+
+    /* =====================================
+       TRANSPORT SEQUENCE
+    ===================================== */
+
+    const unloadingSequence =
+
+        /\bUNLOADING SEQUENCE\b/.test(clean);
+
+
+    const deliveryFraction =
+
+        /\bDELIVERY\s+\d{1,2}\s+\d{1,2}\b/
+            .test(clean);
+
+
+    /* =====================================
+       TRANSPORT LAYOUT
+    ===================================== */
+
+    const measurements =
+        /\bMEASUREMENTS\b/.test(clean);
+
+    const weight =
+        /\bWEIGHT\b/.test(clean);
+
+    const volume =
+        /\bVOLUME\b/.test(clean);
+
+    const length =
+        /\bLENGTH\b/.test(clean);
+
+    const items =
+        /\bITEMS\b/.test(clean);
+
+    const trimble =
+        /\bTRIMBLE\b/.test(clean);
+
+    const emgDestination =
+        /\bEMG XDK\b/.test(clean);
+
+    const businessUnit =
+        /\bBUSINESS UNIT\b/.test(clean);
+
+    const supplierCode =
+        /\bSUPPLIER CODE\b/.test(clean);
+
+    const additionalSpecifics =
+        /\bADDITIONAL SPECIFICS\b/.test(clean);
+
+
+    /* =====================================
+       SUPPLIER DOCUMENT EXCLUSION
+    ===================================== */
+
+    const supplierDocument =
+
+        /\bADVICE NOTE\b/.test(clean) ||
+
+        /\bPACKING LIST\b/.test(clean) ||
+
+        /\bTAX INVOICE\b/.test(clean) ||
+
+        /\bCOMMERCIAL INVOICE\b/.test(clean);
+
+
+    /* =====================================
+       TRANSPORT LAYOUT COUNT
+    ===================================== */
+
+    const layoutCount = [
+
+        measurements,
+
+        weight,
+
+        volume,
+
+        length,
+
+        items,
+
+        emgDestination,
+
+        businessUnit,
+
+        supplierCode,
+
+        additionalSpecifics
+
+    ].filter(Boolean).length;
+
+
+    /* =====================================
+       METHOD A
+
+       BOTH STATION HEADINGS
+    ===================================== */
+
+    const methodA =
+
+        stationPair &&
+
+        (
+
+            unloadingSequence ||
+
+            deliveryFraction ||
+
+            layoutCount >= 3
+
+        );
+
+
+    /* =====================================
+       METHOD B
+
+       PARTIAL STATION + SEQUENCE
+    ===================================== */
+
+    const methodB =
+
+        partialStation &&
+
+        unloadingSequence &&
+
+        (
+
+            deliveryFraction ||
+
+            layoutCount >= 2
+
+        );
+
+
+    /* =====================================
+       METHOD C
+
+       DELIVERY NUMBER +
+       UNLOADING SEQUENCE +
+       TRANSPORT EVIDENCE
+
+       THIS FIXES YOUR DANA.PDF.
+    ===================================== */
+
+    const methodC =
+
+        Boolean(deliveryCandidate) &&
+
+        unloadingSequence &&
+
+        (
+
+            deliveryFraction ||
+
+            layoutCount >= 2 ||
+
+            emgDestination
+
+        );
+
+
+    /* =====================================
+       METHOD D
+
+       TRIMBLE FALLBACK
+    ===================================== */
+
+    const methodD =
+
+        trimble &&
+
+        unloadingSequence &&
+
+        (
+
+            deliveryFraction ||
+
+            layoutCount >= 2
+
+        );
+
+
+    /* =====================================
+       FINAL CLASSIFICATION
+
+       Supplier Advice Notes cannot
+       become transport starts.
+    ===================================== */
+
+    const isTransportPaper =
+
+        !supplierDocument &&
+
+        (
+
+            methodA ||
+
+            methodB ||
+
+            methodC ||
+
+            methodD
+
+        );
+
+
+    /* =====================================
+       RECOGNITION SCORE
+    ===================================== */
+
+    const score =
+
+        (deliveryCandidate ? 3 : 0) +
+
+        (stationPair ? 4 : 0) +
+
+        (partialStation ? 1 : 0) +
+
+        (unloadingSequence ? 5 : 0) +
+
+        (deliveryFraction ? 3 : 0) +
+
+        (emgDestination ? 3 : 0) +
+
+        (trimble ? 1 : 0) +
+
+        Math.min(layoutCount, 4);
+
+
+    return {
+
+        delivery:
+
+            isTransportPaper
+
+                ? deliveryCandidate
+
+                : "",
+
+        deliveryCandidate,
+
+        loading,
+
+        unloading,
+
+        origin,
+
+        destination,
+
+        stationPair,
+
+        partialStation,
+
+        unloadingSequence,
+
+        deliveryFraction,
+
+        measurements,
+
+        emgDestination,
+
+        trimble,
+
+        layoutCount,
+
+        supplierDocument,
+
+        score,
+
+        isTransportPaper,
+
+        review:
+
+            !deliveryCandidate ||
+
+            score < 10
+
+    };
+
+}
+
+
+/* =====================================================
+   BUSINESS UNIT DETECTION
+===================================================== */
+
+function detectBU(text) {
+
+    const upper =
+        normalize(text);
+
+    for (const b of BU) {
+
+        const regex =
+            new RegExp(
+
+                "(?:^| )" +
+
+                b[0] +
+
+                "(?: |$)"
+
+            );
+
+        if (regex.test(upper)) {
+
+            return b;
+
+        }
+
+    }
+
+    for (const b of BU) {
+
+        for (const keyword of b[2]) {
+
+            const key =
+                normalize(keyword);
+
+            const regex =
+                new RegExp(
+
+                    "(?:^| )" +
+
+                    key +
+
+                    "(?: |$)"
+
+                );
+
+            if (regex.test(upper)) {
+
+                return b;
+
+            }
+
+        }
+
+    }
+
+    return [
+        "UNKNOWN",
+        "UNKNOWN",
+        []
+    ];
+
+}
+
+
+/* =====================================================
+   DESTINATION BUSINESS UNIT
+
+   EXAMPLES:
+
+   EMG XDK (JCB LANDPOWER)
+
+   EMG XDK (JCB COMPACT)
+
+   EMG XDK (JCB LOADALL)
+===================================================== */
+
+function extractDestinationBU(text) {
+
+    const match =
+        String(text || "").match(
+
+            /EMG\s*XDK\s*\(?\s*JCB\s+([A-Z][A-Z\s/-]{2,40})/i
+
+        );
+
+    if (match) {
+
+        const bu =
+            detectBU(match[1]);
+
+        if (bu[0] !== "UNKNOWN") {
+
+            return bu;
+
+        }
+
+    }
+
+    return detectBU(text);
+
+}
+
+
+/* =====================================================
+   OCR WORD EXTRACTION
+===================================================== */
+
+function getOCRWords(data) {
+
+    if (
+
+        Array.isArray(data?.words) &&
+
+        data.words.length
+
+    ) {
+
+        return data.words.filter(
+
+            w => w.text && w.bbox
+
+        );
+
+    }
+
+    const result = [];
+
+    for (const block of data?.blocks || []) {
+
+        for (const paragraph of block.paragraphs || []) {
+
+            for (const line of paragraph.lines || []) {
+
+                for (const word of line.words || []) {
+
+                    if (
+                        word.text &&
+                        word.bbox
+                    ) {
+
+                        result.push(word);
+
+                    }
+
+                }
+
+            }
+
+        }
+
+    }
+
+    return result;
+
+}
+
+
+/* =====================================================
+   OCR ROW RECONSTRUCTION
+===================================================== */
+
+function buildOCRRows(data) {
+
+    const words =
+        getOCRWords(data)
+
+            .filter(w =>
+
+                Number.isFinite(w.bbox.x0) &&
+
+                Number.isFinite(w.bbox.x1) &&
+
+                Number.isFinite(w.bbox.y0) &&
+
+                Number.isFinite(w.bbox.y1)
+
+            )
+
+            .sort((a, b) =>
+
+                (a.bbox.y0 + a.bbox.y1) -
+
+                (b.bbox.y0 + b.bbox.y1)
+
+            );
+
+
+    const rows = [];
+
+    for (const word of words) {
+
+        const y =
+            (word.bbox.y0 + word.bbox.y1) / 2;
+
+        const h =
+            word.bbox.y1 - word.bbox.y0;
+
+        let row =
+            rows.find(r =>
+
+                Math.abs(r.y - y) <
+
+                Math.max(
+                    9,
+                    h * 0.6
+                )
+
+            );
+
+        if (!row) {
+
+            row = {
+
+                y,
+
+                words: []
+
+            };
+
+            rows.push(row);
+
+        }
+
+        row.words.push(word);
+
+        row.y =
+
+            row.words.reduce(
+
+                (sum, w) =>
+
+                    sum +
+
+                    (w.bbox.y0 + w.bbox.y1) / 2,
+
+                0
+
+            ) / row.words.length;
+
+    }
+
+    return rows
+
+        .sort((a, b) =>
+            a.y - b.y
+        )
+
+        .map(row => {
+
+            row.words.sort((a, b) =>
+
+                a.bbox.x0 - b.bbox.x0
+
+            );
+
+            row.text =
+                row.words
+                    .map(w => w.text)
+                    .join(" ");
+
+            return row;
+
+        });
+
+}
+
+
+/* =====================================================
+   SUPPLIER NAME VALIDATION
+===================================================== */
+
+function validSupplier(value) {
+
+    value =
+        String(value || "")
+
+            .replace(/\s+/g, " ")
+
+            .trim();
+
+    if (value.length < 3) {
+
+        return "";
+
+    }
+
+    if (
+
+        /^(LOADING|UNLOADING|ORIGIN|DESTINATION|STATION|MEASUREMENTS|WEIGHT|VOLUME|LENGTH|DELIVERY|PRINTED|BUSINESS|SUPPLIER|REFERENCE|DATE|SEQUENCE|ITEMS)/i
+            .test(value)
+
+    ) {
+
+        return "";
+
+    }
+
+    if (/^\d/.test(value)) {
+
+        return "";
+
+    }
+
+    return value;
+
+}
+
+
+/* =====================================================
+   SUPPLIER NAME EXTRACTION
+
+   SUPPLIER COMES FROM:
+
+   LOADING STATION
+
+   OR
+
+   ORIGIN
+
+   NOT FROM DESTINATION.
+===================================================== */
+
+function extractSupplier(text, ocrData) {
+
+    const rows =
+        buildOCRRows(ocrData);
+
+    const words =
+        getOCRWords(ocrData);
+
+
+    /* =====================================
+       COORDINATE EXTRACTION
+    ===================================== */
+
+    for (
+        let i = 0;
+        i < rows.length;
+        i++
+    ) {
+
+        if (
+
+            !/\b(?:LOADING\s*STATION|ORIGIN)\b/i
+                .test(rows[i].text)
+
+        ) {
+
+            continue;
+
+        }
+
+        if (words.length) {
+
+            const minX =
+                Math.min(
+                    ...words.map(
+                        w => w.bbox.x0
+                    )
+                );
+
+            const maxX =
+                Math.max(
+                    ...words.map(
+                        w => w.bbox.x1
+                    )
+                );
+
+            let divider =
+                minX +
+                (maxX - minX) * 0.5;
+
+            const right =
+                rows[i].words.find(w =>
+
+                    /^(UNLOADING|DESTINATION)$/i
+                        .test(w.text)
+
+                );
+
+            if (right) {
+
+                divider =
+                    right.bbox.x0 - 4;
+
+            }
+
+
+            for (
+
+                let j = i + 1;
+
+                j < Math.min(
+                    rows.length,
+                    i + 5
+                );
+
+                j++
+
+            ) {
+
+                if (
+
+                    /\bMEASUREMENTS\b/i
+                        .test(rows[j].text)
+
+                ) {
+
+                    break;
+
+                }
+
+                const left =
+                    rows[j].words
+
+                        .filter(w =>
+
+                            (
+                                w.bbox.x0 +
+                                w.bbox.x1
+                            ) / 2 < divider
+
+                        )
+
+                        .map(w => w.text)
+
+                        .join(" ");
+
+                const candidate =
+                    validSupplier(left);
+
+                if (candidate) {
+
+                    return candidate;
+
+                }
+
+            }
+
+        }
+
+        break;
+
+    }
+
+
+    /* =====================================
+       TEXT FALLBACK
+    ===================================== */
+
+    const lines =
+        String(text || "")
+
+            .split(/\r?\n/)
+
+            .map(x => x.trim())
+
+            .filter(Boolean);
+
+
+    for (
+        let i = 0;
+        i < lines.length;
+        i++
+    ) {
+
+        if (
+
+            /\b(?:LOADING\s*STATION|ORIGIN)\b/i
+                .test(lines[i])
+
+        ) {
+
+            for (
+
+                let j = i + 1;
+
+                j < Math.min(
+                    lines.length,
+                    i + 4
+                );
+
+                j++
+
+            ) {
+
+                const candidate =
+                    validSupplier(
+
+                        lines[j].split(
+
+                            /\b(?:EMG\s*XDK|UNLOADING\s*STATION|DESTINATION)\b/i
+
+                        )[0]
+
+                    );
+
+                if (candidate) {
+
+                    return candidate;
+
+                }
+
+            }
+
+        }
+
+    }
+
+
+    /* =====================================
+       EMG XDK FALLBACK
+    ===================================== */
+
+    for (const line of lines) {
+
+        const match =
+            line.match(
+
+                /^(.+?)\s+EMG\s*XDK\b/i
+
+            );
+
+        if (match) {
+
+            const candidate =
+                validSupplier(match[1]);
+
+            if (candidate) {
+
+                return candidate;
+
+            }
+
+        }
+
+    }
+
+    return "";
+
+}
+
+
+/* =====================================================
+   SUPPLIER CODE
+===================================================== */
+
+function extractSupplierCode(text) {
+
+    const match =
+        String(text || "").match(
+
+            /\bSUPPLIER\s*CODE\s*[:#=.-]?\s*([A-Z0-9-]{3,})/i
+
+        );
+
+    return match ? match[1] : "";
+
+}
+
+
+/* =====================================================
+   EXTRACT TRANSPORT FIELDS
+===================================================== */
+
+function extractTransportFields(
+    text,
+    ocrData,
+    validation
+) {
+
+    const bu =
+        extractDestinationBU(text);
+
+    return {
+
+        delivery:
+            validation.delivery,
+
+        buCode:
+            bu[0],
+
+        buName:
+            bu[1],
+
+        supplier:
+            extractSupplier(
+                text,
+                ocrData
+            ),
+
+        supplierCode:
+            extractSupplierCode(text),
+
+        score:
+            validation.score,
+
+        review:
+            validation.review
+
+    };
+
+}
+
+
+/* =====================================================
+   PDF TEXT EXTRACTION
+===================================================== */
+
+async function extractPDFText(page) {
+
+    const content =
+        await page.getTextContent();
+
+    let text = "";
+
+    let previousY = null;
+
+    for (const item of content.items) {
+
+        const y =
+            item.transform?.[5];
+
+        if (
+
+            previousY !== null &&
+
+            Number.isFinite(y) &&
+
+            Math.abs(
+                y - previousY
+            ) > 4
+
+        ) {
+
+            text += "\n";
+
+        } else {
+
+            text += " ";
+
+        }
+
+        text += item.str || "";
+
+        if (Number.isFinite(y)) {
+
+            previousY = y;
+
+        }
+
+    }
+
+    return text;
+
+}
+
+
+/* =====================================================
+   PDF RENDERING
+===================================================== */
+
+async function renderPage(
+    page,
+    scale = 2.5
+) {
+
+    const viewport =
+        page.getViewport({
+            scale
+        });
+
+    const canvas =
+        document.createElement("canvas");
+
+    canvas.width =
+        Math.ceil(viewport.width);
+
+    canvas.height =
+        Math.ceil(viewport.height);
+
+    await page.render({
+
+        canvasContext:
+            canvas.getContext(
+
+                "2d",
+
+                {
+                    willReadFrequently: true
+                }
+
+            ),
+
+        viewport
+
+    }).promise;
+
+    return canvas;
+
+}
+
+
+/* =====================================================
+   IMAGE ENHANCEMENT
+===================================================== */
+
+function improveCanvas(
+    source,
+    mode = "contrast"
+) {
+
+    const canvas =
+        document.createElement("canvas");
+
+    canvas.width =
+        source.width;
+
+    canvas.height =
+        source.height;
+
+    const ctx =
+        canvas.getContext(
+
+            "2d",
+
+            {
+                willReadFrequently: true
+            }
+
+        );
+
+    ctx.drawImage(
+        source,
+        0,
+        0
+    );
+
+    if (mode === "original") {
+
+        return canvas;
+
+    }
+
+    const image =
+        ctx.getImageData(
+
+            0,
+            0,
+            canvas.width,
+            canvas.height
+
+        );
+
+    const data =
+        image.data;
+
+    for (
+
+        let i = 0;
+
+        i < data.length;
+
+        i += 4
+
+    ) {
+
+        let gray =
+
+            0.299 * data[i] +
+
+            0.587 * data[i + 1] +
+
+            0.114 * data[i + 2];
+
+
+        if (mode === "threshold") {
+
+            gray =
+                gray > 166
+                    ? 255
+                    : 0;
+
+        } else {
+
+            gray =
+                Math.max(
+
+                    0,
+
+                    Math.min(
+
+                        255,
+
+                        (gray - 128) * 1.7 + 128
+
+                    )
+
+                );
+
+        }
+
+        data[i] = gray;
+
+        data[i + 1] = gray;
+
+        data[i + 2] = gray;
+
+    }
+
+    ctx.putImageData(
+        image,
+        0,
+        0
+    );
+
+
+    /* SHARPENING */
+
+    if (mode === "sharpen") {
+
+        const src =
+            ctx.getImageData(
+
+                0,
+                0,
+                canvas.width,
+                canvas.height
+
+            ).data;
+
+        const output =
+            ctx.createImageData(
+
+                canvas.width,
+                canvas.height
+
+            );
+
+        const dst =
+            output.data;
+
+        const w =
+            canvas.width;
+
+        const h =
+            canvas.height;
+
+        for (
+            let y = 0;
+            y < h;
+            y++
+        ) {
+
+            for (
+                let x = 0;
+                x < w;
+                x++
+            ) {
+
+                const i =
+                    (y * w + x) * 4;
+
+                let value =
+                    5 * src[i];
+
+                if (x > 0) {
+
+                    value -= src[i - 4];
+
+                }
+
+                if (x < w - 1) {
+
+                    value -= src[i + 4];
+
+                }
+
+                if (y > 0) {
+
+                    value -= src[i - w * 4];
+
+                }
+
+                if (y < h - 1) {
+
+                    value -= src[i + w * 4];
+
+                }
+
+                value =
+                    Math.max(
+
+                        0,
+
+                        Math.min(
+                            255,
+                            value
+                        )
+
+                    );
+
+                dst[i] = value;
+
+                dst[i + 1] = value;
+
+                dst[i + 2] = value;
+
+                dst[i + 3] = 255;
+
+            }
+
+        }
+
+        ctx.putImageData(
+            output,
+            0,
+            0
+        );
+
+    }
+
+    return canvas;
+
+}
+
+
+/* =====================================================
+   OCR PAGE
+===================================================== */
+
+async function recognizePage(
+    page,
+    mode,
+    scale
+) {
+
+    let original = null;
+
+    let improved = null;
+
+    try {
+
+        original =
+            await renderPage(
+                page,
+                scale
+            );
+
+        improved =
+            improveCanvas(
+                original,
+                mode
+            );
+
+        const result =
+            await worker.recognize(
+
+                improved,
+
+                {},
+
+                {
+                    text: true,
+                    blocks: true
+                }
+
+            );
+
+        return result.data;
+
+    }
+
+    finally {
+
+        if (original) {
+
+            original.width = 0;
+
+            original.height = 0;
+
+        }
+
+        if (improved) {
+
+            improved.width = 0;
+
+            improved.height = 0;
+
+        }
+
+    }
+
+}
+
+
+/* =====================================================
+   HEADER OCR
+
+   SCAN TOP 45% OF PAGE
+===================================================== */
+
+async function recognizeHeader(page) {
+
+    let original = null;
+
+    let cropped = null;
+
+    try {
+
+        original =
+            await renderPage(
+                page,
+                3
+            );
+
+        cropped =
+            document.createElement("canvas");
+
+        cropped.width =
+            original.width;
+
+        cropped.height =
+            Math.ceil(
+                original.height * 0.45
+            );
+
+        const ctx =
+            cropped.getContext("2d");
+
+        ctx.drawImage(
+
+            original,
+
+            0,
+            0,
+
+            original.width,
+            cropped.height,
+
+            0,
+            0,
+
+            cropped.width,
+            cropped.height
+
+        );
+
+        const result =
+            await worker.recognize(
+                cropped
+            );
+
+        return result.data.text || "";
+
+    }
+
+    finally {
+
+        if (original) {
+
+            original.width = 0;
+
+            original.height = 0;
+
+        }
+
+        if (cropped) {
+
+            cropped.width = 0;
+
+            cropped.height = 0;
+
+        }
+
+    }
+
+}
+
+
+/* =====================================================
+   BLANK PAGE DETECTION
+===================================================== */
+
+async function detectBlankPage(
+    page,
+    pdfText
+) {
+
+    const meaningful =
+        String(pdfText || "")
+
+            .replace(/\s+/g, "")
+
+            .length;
+
+    if (meaningful >= 12) {
+
+        return {
+
+            blank: false,
+
+            whiteRatio: 0
+
+        };
+
+    }
+
+    const canvas =
+        await renderPage(
+            page,
+            0.65
+        );
+
+    try {
+
+        const ctx =
+            canvas.getContext(
+
+                "2d",
+
+                {
+                    willReadFrequently: true
+                }
+
+            );
+
+        const image =
+            ctx.getImageData(
+
+                0,
+                0,
+                canvas.width,
+                canvas.height
+
+            );
+
+        const data =
+            image.data;
+
+        let white = 0;
+
+        let sampled = 0;
+
+        for (
+
+            let i = 0;
+
+            i < data.length;
+
+            i += 16
+
+        ) {
+
+            if (
+
+                data[i] >= 245 &&
+
+                data[i + 1] >= 245 &&
+
+                data[i + 2] >= 245
+
+            ) {
+
+                white++;
+
+            }
+
+            sampled++;
+
+        }
+
+        const ratio =
+            sampled
+                ? white / sampled
+                : 0;
+
+        return {
+
+            blank:
+                ratio >= 0.985,
+
+            whiteRatio:
+                ratio
+
+        };
+
+    }
+
+    finally {
+
+        canvas.width = 0;
+
+        canvas.height = 0;
+
+    }
+
+}
+
+
+/* =====================================================
+   OCR QUALITY SCORE
+
+   IMPORTANT:
+
+   A validated transport result is preferred.
+
+   Delivery + sequence evidence receives
+   priority over missing station headings.
+===================================================== */
+
+function recognitionQuality(
+    validation,
+    supplier
+) {
+
+    return (
+
+        (
+            validation.isTransportPaper
+                ? 100
+                : 0
+        ) +
+
+        (
+            validation.delivery
+                ? 30
+                : 0
+        ) +
+
+        (
+            validation.unloadingSequence
+                ? 25
+                : 0
+        ) +
+
+        (
+            validation.deliveryFraction
+                ? 15
+                : 0
+        ) +
+
+        (
+            validation.stationPair
+                ? 10
+                : 0
+        ) +
+
+        (
+            validation.emgDestination
+                ? 10
+                : 0
+        ) +
+
+        (
+            supplier
+                ? 10
+                : 0
+        ) +
+
+        validation.score
+
+    );
+
+}
+
+
+/* =====================================================
+   UPDATE COUNTERS
+===================================================== */
+
+function updateCounters(
+    done = totalDocumentPages
+) {
+
+    $("totalPages").textContent =
+        done;
+
+    $("totalPackets").textContent =
+        packets.length;
+
+    $("unassigned").textContent =
+        unassigned.length;
+
+    $("blankCount").textContent =
+        blankPages.length;
+
+}
+
+
+/* =====================================================
+   REBUILD GROUPS
+===================================================== */
+
+function rebuildGroups() {
+
+    packets.sort(
+        (a, b) =>
+            a.startPage - b.startPage
+    );
+
+    packets.forEach(p => {
+
+        p.pages = [];
+
+    });
+
+    unassigned = [];
+
+    let current = null;
+
+    let index = 0;
+
+    for (
+
+        let n = 1;
+
+        n <= totalDocumentPages;
+
+        n++
+
+    ) {
+
+        if (
+
+            index < packets.length &&
+
+            packets[index].startPage === n
+
+        ) {
+
+            current =
+                packets[index++];
+
+        }
+
+        const page = {
+
+            index:
+                n - 1,
+
+            pageNumber:
+                n,
+
+            blank:
+                blankPages.includes(n)
+
+        };
+
+        if (current) {
+
+            current.pages.push(page);
+
+        } else {
+
+            unassigned.push(page);
+
+        }
+
+    }
+
+    updateCounters();
+
+}
+
+
+/* =====================================================
+   PAGE DIAGNOSTIC
+===================================================== */
+
+function addPageDiagnostic(
+    n,
+    classification,
+    validation,
+    method
+) {
+
+    const tr =
+        document.createElement("tr");
+
+    const values = [
+
+        n,
+
+        classification,
+
+        validation.deliveryCandidate ||
+        "NOT FOUND",
+
+        "Score " +
+        validation.score +
+
+        " | Station " +
+        validation.stationPair +
+
+        " | Sequence " +
+        validation.unloadingSequence +
+
+        " | Layout " +
+        validation.layoutCount,
+
+        method
+
+    ];
+
+    values.forEach(value => {
+
+        const td =
+            document.createElement("td");
+
+        td.textContent = value;
+
+        tr.appendChild(td);
+
+    });
+
+    $("pageDiagnostics").appendChild(tr);
+
+}
+
+
+/* =====================================================
+   OCR TEXT DIAGNOSTIC
+===================================================== */
+
+function addTextDiagnostic(
+    n,
+    text,
+    validation,
+    method
+) {
+
+    if (
+
+        n > 5 &&
+
+        !validation.isTransportPaper
+
+    ) {
+
+        return;
+
+    }
+
+    $("ocrDebug").textContent +=
+
+        "\n========== PAGE " + n + " ==========\n" +
+
+        "Method: " + method + "\n" +
+
+        "Delivery candidate: " +
+
+        (
+            validation.deliveryCandidate ||
+            "NONE"
+        ) + "\n" +
+
+        "Transport start: " +
+
+        validation.isTransportPaper + "\n" +
+
+        "Loading: " +
+
+        validation.loading + "\n" +
+
+        "Unloading: " +
+
+        validation.unloading + "\n" +
+
+        "Origin: " +
+
+        validation.origin + "\n" +
+
+        "Destination: " +
+
+        validation.destination + "\n" +
+
+        "Delivery fraction: " +
+
+        validation.deliveryFraction + "\n" +
+
+        "Unloading sequence: " +
+
+        validation.unloadingSequence + "\n" +
+
+        "EMG destination: " +
+
+        validation.emgDestination + "\n" +
+
+        "Layout fields: " +
+
+        validation.layoutCount + "\n" +
+
+        "Supplier document: " +
+
+        validation.supplierDocument + "\n" +
+
+        "\n" +
+
+        text.slice(0, 5000) + "\n";
+
+}
+
+
+/* =====================================================
+   START SCANNING
+===================================================== */
+
+async function startScanning() {
+
+    if (scanning) {
+
+        return;
+
+    }
+
+    const file =
+        $("files").files[0];
+
+    if (!file) {
+
+        alert(
+            "Please select a combined PDF."
+        );
+
+        return;
+
+    }
+
+    if (
+
+        !window.pdfjsLib ||
+
+        !window.Tesseract ||
+
+        !window.PDFLib ||
+
+        !window.JSZip
+
+    ) {
+
+        alert(
+            "Required libraries did not load."
+        );
+
+        return;
+
+    }
+
+    scanning = true;
+
+    prepared = false;
+
+    packets = [];
+
+    unassigned = [];
+
+    pageRecords = [];
+
+    blankPages = [];
+
+    sourceBytes = null;
+
+    totalDocumentPages = 0;
+
+    keepBlankPages = null;
+
+    $("results").innerHTML = "";
+
+    $("groupingResults").innerHTML = "";
+
+    $("unassignedList").innerHTML = "";
+
+    $("fileNames").innerHTML = "";
+
+    $("pageDiagnostics").innerHTML = "";
+
+    $("ocrDebug").textContent = "";
+
+    $("bar").style.width = "0%";
+
+    $("blankPanel").style.display = "none";
+
+    $("scanBtn").disabled = true;
+
+    $("confirmBtn").disabled = true;
+
+    $("downloadBtn").disabled = true;
+
+    $("addGroupBtn").disabled = true;
+
+
+    try {
+
+        status(
+            "Loading PDF..."
+        );
+
+        sourceBytes =
+            await file.arrayBuffer();
+
+        const pdf =
+            await pdfjsLib.getDocument({
+
+                data:
+                    new Uint8Array(
+                        sourceBytes.slice(0)
+                    )
+
+            }).promise;
+
+        totalDocumentPages =
+            pdf.numPages;
+
+        status(
+            "Loading OCR engine..."
+        );
+
+        worker =
+            await Tesseract.createWorker(
+                "eng"
+            );
+
+        const enhanced =
+            $("enhancedOCR").checked;
+
+        const useHeader =
+            $("headerOCR").checked;
+
+        const ocrEvery =
+            $("ocrEvery").checked;
+
+
+        /* =====================================
+           SCAN EVERY PAGE
+        ===================================== */
+
+        for (
+
+            let p = 1;
+
+            p <= totalDocumentPages;
+
+            p++
+
+        ) {
+
+            status(
+
+                "Scanning page " +
+
+                p +
+
+                " of " +
+
+                totalDocumentPages
+
+            );
+
+            const page =
+                await pdf.getPage(p);
+
+            const pdfText =
+                await extractPDFText(page);
+
+
+            /* BLANK DETECTION */
+
+            const blankResult =
+                await detectBlankPage(
+
+                    page,
+
+                    pdfText
+
+                );
+
+            const isBlank =
+                blankResult.blank;
+
+            if (isBlank) {
+
+                blankPages.push(p);
+
+            }
+
+
+            /* INITIAL VALIDATION */
+
+            let text =
+                pdfText;
+
+            let validation =
+                validateTransportPaper(text);
+
+            let ocrData = null;
+
+            let method =
+                "PDF TEXT";
+
+
+            /* =====================================
+               OCR PROCESSING
+            ===================================== */
+
+            if (!isBlank) {
+
+                let headerText = "";
+
+                if (useHeader) {
+
+                    status(
+
+                        "Page " +
+
+                        p +
+
+                        ": Scanning transport header..."
+
+                    );
+
+                    headerText =
+                        await recognizeHeader(page);
+
+                }
+
+
+                const needsOCR =
+
+                    ocrEvery ||
+
+                    !validation.isTransportPaper ||
+
+                    !extractSupplier(
+                        text,
+                        null
+                    );
+
+
+                if (needsOCR) {
+
+                    const modes = [
+
+                        ["contrast", 2.4]
+
+                    ];
+
+                    if (enhanced) {
+
+                        modes.push(
+
+                            ["sharpen", 3.0],
+
+                            ["threshold", 2.6]
+
+                        );
+
+                    }
+
+
+                    /* =================================
+                       COMBINE EVIDENCE FROM OCR
+                    ================================= */
+
+                    const ocrTexts = [
+
+                        headerText,
+
+                        pdfText
+
+                    ].filter(Boolean);
+
+
+                    let bestOCRData = null;
+
+                    let bestMethod =
+                        "HEADER + PDF TEXT";
+
+                    let bestQuality = -1;
+
+
+                    for (
+                        const [mode, scale] of modes
+                    ) {
+
+                        status(
+
+                            "Page " +
+
+                            p +
+
+                            "/" +
+
+                            totalDocumentPages +
+
+                            ": OCR " +
+
+                            mode
+
+                        );
+
+                        const data =
+                            await recognizePage(
+
+                                page,
+
+                                mode,
+
+                                scale
+
+                            );
+
+                        const ocrText =
+                            data.text || "";
+
+                        ocrTexts.push(ocrText);
+
+
+                        /*
+                           Combine evidence from
+                           all OCR attempts completed
+                           for this physical page.
+                        */
+
+                        const combinedText =
+                            ocrTexts.join("\n");
+
+
+                        const currentValidation =
+                            validateTransportPaper(
+                                combinedText
+                            );
+
+
+                        const supplier =
+                            currentValidation.isTransportPaper
+
+                                ? extractSupplier(
+
+                                    combinedText,
+
+                                    data
+
+                                  )
+
+                                : "";
+
+
+                        const quality =
+                            recognitionQuality(
+
+                                currentValidation,
+
+                                supplier
+
+                            );
+
+
+                        if (
+                            quality > bestQuality
+                        ) {
+
+                            bestQuality =
+                                quality;
+
+                            bestOCRData =
+                                data;
+
+                            bestMethod =
+                                "COMBINED OCR " +
+                                mode;
+
+                        }
+
+
+                        /*
+                           Stop early when the
+                           transport evidence and
+                           delivery are recognised.
+                        */
+
+                        if (
+
+                            currentValidation.isTransportPaper &&
+
+                            currentValidation.delivery &&
+
+                            supplier
+
+                        ) {
+
+                            break;
+
+                        }
+
+                    }
+
+
+                    /*
+                       Final validation uses
+                       all available OCR evidence.
+                    */
+
+                    text =
+                        ocrTexts.join("\n");
+
+                    validation =
+                        validateTransportPaper(text);
+
+                    ocrData =
+                        bestOCRData;
+
+                    method =
+                        bestMethod;
+
+                }
+
+                else if (headerText) {
+
+                    text =
+                        headerText +
+                        "\n" +
+                        pdfText;
+
+                    validation =
+                        validateTransportPaper(text);
+
+                    method =
+                        "PDF TEXT + HEADER OCR";
+
+                }
+
+            }
+
+
+            /* =====================================
+               FINAL CLASSIFICATION
+            ===================================== */
+
+            let fields = null;
+
+            let classification =
+                "SUPPLIER PPW / OTHER";
+
+
+            if (isBlank) {
+
+                classification =
+                    "POSSIBLE BLANK";
+
+            }
+
+            else if (
+                validation.isTransportPaper
+            ) {
+
+                fields =
+                    extractTransportFields(
+
+                        text,
+
+                        ocrData,
+
+                        validation
+
+                    );
+
+                packets.push({
+
+                    ...fields,
+
+                    startPage:
+                        p,
+
+                    pages: [],
+
+                    manual:
+                        false
+
+                });
+
+                classification =
+                    "TRANSPORT START";
+
+            }
+
+            else if (
+                validation.supplierDocument
+            ) {
+
+                classification =
+                    "SUPPLIER ADVICE NOTE / INVOICE";
+
+            }
+
+
+            /* SAVE PAGE RECORD */
+
+            pageRecords.push({
+
+                pageNumber:
+                    p,
+
+                isTransport:
+
+                    !isBlank &&
+
+                    validation.isTransportPaper,
+
+                delivery:
+                    validation.delivery,
+
+                blank:
+                    isBlank
+
+            });
+
+
+            /* PAGE DIAGNOSTIC */
+
+            addPageDiagnostic(
+
+                p,
+
+                classification,
+
+                validation,
+
+                method
+
+            );
+
+
+            /* OCR TEXT DIAGNOSTIC */
+
+            addTextDiagnostic(
+
+                p,
+
+                text,
+
+                validation,
+
+                method
+
+            );
+
+
+            /* UPDATE PROGRESS */
+
+            $("bar").style.width =
+
+                (
+                    p /
+                    totalDocumentPages *
+                    100
+                ) + "%";
+
+            updateCounters(p);
+
+            page.cleanup();
+
+        }
+
+
+        /* =====================================
+           REBUILD GROUPS
+        ===================================== */
+
+        rebuildGroups();
+
+        display();
+
+        displayGrouping();
+
+        displayUnassigned();
+
+
+        $("addGroupBtn").disabled =
+            false;
+
+
+        /* BLANK PAGE PROMPT */
+
+        showBlankPrompt();
+
+
+        if (
+            keepBlankPages !== null
+        ) {
+
+            $("confirmBtn").disabled =
+                !packets.length;
+
+        }
+
+
+        if (!packets.length) {
+
+            status(
+
+                "WARNING: No transport starts recognised. " +
+
+                "Check the diagnostic table."
+
+            );
+
+            alert(
+
+                "No transport paperwork was automatically recognised. " +
+
+                "Please check the page diagnostic table and " +
+
+                "add genuine transport starts manually."
+
+            );
+
+        }
+
+        else {
+
+            status(
+
+                "Scanning completed. " +
+
+                packets.length +
+
+                " transport groups found."
+
+            );
+
+        }
+
+    }
+
+    catch (error) {
+
+        console.error(error);
+
+        alert(
+
+            "Scanning failed: " +
+
+            error.message
+
+        );
+
+        status(
+
+            "ERROR: " +
+
+            error.message
+
+        );
+
+        packets = [];
+
+        unassigned = [];
+
+        pageRecords = [];
+
+        blankPages = [];
+
+        sourceBytes = null;
+
+        totalDocumentPages = 0;
+
+        keepBlankPages = null;
+
+        $("confirmBtn").disabled = true;
+
+        $("downloadBtn").disabled = true;
+
+        $("addGroupBtn").disabled = true;
+
+    }
+
+    finally {
+
+        if (worker) {
+
+            try {
+
+                await worker.terminate();
+
+            }
+
+            catch (error) {
+
+                console.warn(error);
+
+            }
+
+            worker = null;
+
+        }
+
+        scanning = false;
+
+        $("scanBtn").disabled = false;
+
+    }
+
+}
+
+
+/* =====================================================
+   BLANK PAGE CONFIRMATION
+===================================================== */
+
+function showBlankPrompt() {
+
+    if (!blankPages.length) {
+
+        keepBlankPages = true;
+
+        $("blankPanel").style.display =
+            "none";
+
+        return;
+
+    }
+
+    keepBlankPages = null;
+
+    $("blankPanel").style.display =
+        "block";
+
+    $("blankMessage").textContent =
+
+        blankPages.length +
+
+        " possible blank pages detected: " +
+
+        blankPages.join(", ");
+
+    $("blankDecision").textContent =
+        "Awaiting your decision.";
+
+    $("confirmBtn").disabled = true;
+
+    $("downloadBtn").disabled = true;
+
+    $("blankPanel").scrollIntoView({
+
+        behavior:
+            "smooth",
+
+        block:
+            "center"
+
+    });
+
+}
+
+
+/* =====================================================
+   BLANK PAGE DECISION
+===================================================== */
+
+function decideBlanks(keep) {
+
+    if (
+
+        scanning ||
+
+        !sourceBytes
+
+    ) {
+
+        return;
+
+    }
+
+    keepBlankPages =
+        Boolean(keep);
+
+    $("blankDecision").textContent =
+
+        keep
+
+            ? "Confirmed: blank pages will be included."
+
+            : "Confirmed: blank pages will be excluded.";
+
+    invalidateConfirmation();
+
+    displayGrouping();
+
+    status(
+        "Blank-page decision saved."
+    );
+
+}
+
+
+/* =====================================================
+   OUTPUT PAGE FILTER
+===================================================== */
+
+function outputPages(pages) {
+
+    if (
+        keepBlankPages === false
+    ) {
+
+        return pages.filter(
+            p => !p.blank
+        );
+
+    }
+
+    return pages;
+
+}
+
+
+/* =====================================================
+   RESULTS TABLE
+===================================================== */
+
+function display() {
+
+    const tbody =
+        $("results");
+
+    tbody.innerHTML = "";
+
+    packets.forEach(packet => {
+
+        const tr =
+            document.createElement("tr");
+
+        [
+
+            "delivery",
+
+            "buCode",
+
+            "buName",
+
+            "supplier",
+
+            "supplierCode"
+
+        ].forEach(field => {
+
+            const td =
+                document.createElement("td");
+
+            const input =
+                document.createElement("input");
+
+            input.value =
+                packet[field] || "";
+
+            input.setAttribute(
+                "aria-label",
+                field
+            );
+
+            input.addEventListener(
+                "input",
+                () => {
+
+                    packet[field] =
+                        input.value.trim();
+
+                    if (
+                        field === "buCode"
+                    ) {
+
+                        const match =
+                            BU.find(
+
+                                b =>
+                                    b[0] ===
+                                    packet.buCode.toUpperCase()
+
+                            );
+
+                        if (match) {
+
+                            packet.buCode =
+                                match[0];
+
+                            packet.buName =
+                                match[1];
+
+                        }
+
+                    }
+
+                    invalidateConfirmation();
+
+                    displayGrouping();
+
+                }
+            );
+
+            td.appendChild(input);
+
+            tr.appendChild(td);
+
+        });
+
+
+        /* START PAGE */
+
+        const start =
+            document.createElement("td");
+
+        start.textContent =
+            packet.startPage;
+
+        tr.appendChild(start);
+
+
+        /* PAGE COUNT */
+
+        const count =
+            document.createElement("td");
+
+        count.textContent =
+            packet.pages.length;
+
+        tr.appendChild(count);
+
+
+        /* RECOGNITION */
+
+        const recognition =
+            document.createElement("td");
+
+        const review =
+
+            packet.manual ||
+
+            packet.review ||
+
+            !packet.delivery ||
+
+            !packet.supplier ||
+
+            packet.buCode === "UNKNOWN";
+
+
+        recognition.textContent =
+
+            packet.manual
+
+                ? "MANUAL REVIEW"
+
+                : review
+
+                    ? "REVIEW"
+
+                    : "VALIDATED";
+
+
+        if (review) {
+
+            recognition.className =
+                "review";
+
+        }
+
+        tr.appendChild(recognition);
+
+
+        /* REMOVE FALSE START */
+
+        const action =
+            document.createElement("td");
+
+        const remove =
+            document.createElement("button");
+
+        remove.type =
+            "button";
+
+        remove.textContent =
+            "REMOVE START";
+
+        remove.addEventListener(
+            "click",
+            () => {
+
+                packets =
+                    packets.filter(
+                        p => p !== packet
+                    );
+
+                rebuildGroups();
+
+                invalidateConfirmation();
+
+                display();
+
+                displayGrouping();
+
+                displayUnassigned();
+
+            }
+        );
+
+        action.appendChild(remove);
+
+        tr.appendChild(action);
+
+        tbody.appendChild(tr);
+
+    });
+
+}
+
+
+/* =====================================================
+   GROUP PREVIEW
+===================================================== */
+
+function displayGrouping() {
+
+    const output =
+        $("groupingResults");
+
+    output.innerHTML = "";
+
+    if (!packets.length) {
+
+        output.textContent =
+            "No transport groups identified.";
+
+        return;
+
+    }
+
+    packets.forEach(
+        (packet, index) => {
+
+            const div =
+                document.createElement("div");
+
+            div.className =
+                "group";
+
+            const title =
+                document.createElement("h3");
+
+            title.textContent =
+                "Transport Group " +
+                (index + 1);
+
+
+            const delivery =
+                document.createElement("p");
+
+            delivery.textContent =
+
+                "Transport Delivery: " +
+
+                (
+                    packet.delivery ||
+                    "NOT FOUND"
+                );
+
+
+            const first =
+                packet.pages[0]?.pageNumber;
+
+            const last =
+                packet.pages[
+                    packet.pages.length - 1
+                ]?.pageNumber;
+
+
+            const range =
+                document.createElement("p");
+
+            range.textContent =
+
+                "Original Pages: " +
+
+                first +
+
+                " to " +
+
+                last +
+
+                " (" +
+
+                packet.pages.length +
+
+                " pages)";
+
+
+            const blanks =
+                packet.pages.filter(
+                    p => p.blank
+                ).length;
+
+
+            const blankInfo =
+                document.createElement("p");
+
+            blankInfo.textContent =
+
+                "Possible Blank Pages: " +
+
+                blanks;
+
+
+            const outputInfo =
+                document.createElement("p");
+
+            outputInfo.textContent =
+
+                keepBlankPages === null
+
+                    ? "Output Pages: Awaiting blank-page decision"
+
+                    : "Output Pages: " +
+
+                      outputPages(
+                          packet.pages
+                      ).length;
+
+
+            const supplier =
+                document.createElement("p");
+
+            supplier.textContent =
+
+                "Supplier: " +
+
+                (
+                    packet.supplier ||
+                    "NOT FOUND"
+                );
+
+
+            const bu =
+                document.createElement("p");
+
+            bu.textContent =
+
+                "Business Unit: " +
+
+                packet.buCode +
+
+                " - " +
+
+                packet.buName;
+
+
+            div.append(
+
+                title,
+
+                delivery,
+
+                range,
+
+                blankInfo,
+
+                outputInfo,
+
+                supplier,
+
+                bu
+
+            );
+
+            output.appendChild(div);
+
+        }
+    );
+
+}
+
+
+/* =====================================================
+   UNASSIGNED PAGES
+===================================================== */
+
+function displayUnassigned() {
+
+    const output =
+        $("unassignedList");
+
+    output.innerHTML = "";
+
+    if (!unassigned.length) {
+
+        output.textContent =
+            "No unassigned pages.";
+
+        return;
+
+    }
+
+    unassigned.forEach(page => {
+
+        const div =
+            document.createElement("div");
+
+        div.className =
+            "file";
+
+        div.textContent =
+
+            "Page " +
+
+            page.pageNumber +
+
+            (
+                page.blank
+
+                    ? " (possible blank)"
+
+                    : ""
+            );
+
+        output.appendChild(div);
+
+    });
+
+}
+
+
+/* =====================================================
+   INVALIDATE CONFIRMATION
+===================================================== */
+
+function invalidateConfirmation() {
+
+    prepared = false;
+
+    $("downloadBtn").disabled =
+        true;
+
+    $("confirmBtn").disabled =
+
+        !packets.length ||
+
+        keepBlankPages === null;
+
+    $("fileNames").innerHTML = "";
+
+}
+
+
+/* =====================================================
+   MANUAL TRANSPORT START
+===================================================== */
+
+function addManualGroup() {
+
+    if (
+
+        scanning ||
+
+        !sourceBytes
+
+    ) {
+
+        return;
+
+    }
+
+    const input =
+        $("manualPage");
+
+    const n =
+        Number(input.value);
+
+    if (
+
+        !Number.isInteger(n) ||
+
+        n < 1 ||
+
+        n > totalDocumentPages
+
+    ) {
+
+        alert(
+
+            "Enter a page number from 1 to " +
+
+            totalDocumentPages
+
+        );
+
+        return;
+
+    }
+
+    if (
+
+        packets.some(
+            p => p.startPage === n
+        )
+
+    ) {
+
+        alert(
+            "This is already a transport start."
+        );
+
+        return;
+
+    }
+
+    if (
+
+        blankPages.includes(n)
+
+    ) {
+
+        alert(
+
+            "This page was detected as blank. " +
+
+            "Check the original PDF first."
+
+        );
+
+        return;
+
+    }
+
+    packets.push({
+
+        delivery:
+            "",
+
+        buCode:
+            "UNKNOWN",
+
+        buName:
+            "UNKNOWN",
+
+        supplier:
+            "",
+
+        supplierCode:
+            "",
+
+        startPage:
+            n,
+
+        pages: [],
+
+        manual:
+            true,
+
+        score:
+            0,
+
+        review:
+            true
+
+    });
+
+    rebuildGroups();
+
+    invalidateConfirmation();
+
+    display();
+
+    displayGrouping();
+
+    displayUnassigned();
+
+    input.value = "";
+
+    status(
+
+        "Manual transport start added at page " +
+
+        n +
+
+        ". Please correct its details."
+
+    );
+
+}
+
+
+/* =====================================================
+   CONFIRM FILES
+===================================================== */
+
+function confirmGroups() {
+
+    if (
+
+        scanning ||
+
+        !packets.length
+
+    ) {
+
+        return;
+
+    }
+
+    if (
+        keepBlankPages === null
+    ) {
+
+        alert(
+
+            "Please decide whether to keep or remove blank pages."
+
+        );
+
+        return;
+
+    }
+
+    for (const packet of packets) {
+
+        const validBU =
+            BU.some(
+
+                b =>
+                    b[0] ===
+                    packet.buCode.toUpperCase()
+
+            );
+
+        if (
+
+            !packet.delivery.trim() ||
+
+            !packet.supplier.trim() ||
+
+            !validBU
+
+        ) {
+
+            alert(
+
+                "Correct the transport delivery, supplier and BU " +
+
+                "for the group starting at page " +
+
+                packet.startPage
+
+            );
+
+            return;
+
+        }
+
+        if (
+
+            outputPages(
+                packet.pages
+            ).length === 0
+
+        ) {
+
+            alert(
+
+                "Group at page " +
+
+                packet.startPage +
+
+                " has no output pages."
+
+            );
+
+            return;
+
+        }
+
+    }
+
+
+    const output =
+        $("fileNames");
+
+    output.innerHTML = "";
+
+    const heading =
+        document.createElement("h3");
+
+    heading.textContent =
+        "Ready to download";
+
+    output.appendChild(heading);
+
+
+    packets.forEach(packet => {
+
+        const div =
+            document.createElement("div");
+
+        div.className =
+            "file";
+
+        div.textContent =
+
+            filename(packet) +
+
+            " (" +
+
+            outputPages(
+                packet.pages
+            ).length +
+
+            " pages)";
+
+        output.appendChild(div);
+
+    });
+
+
+    prepared = true;
+
+    $("downloadBtn").disabled =
+        false;
+
+    status(
+        "Files confirmed and ready for download."
+    );
+
+}
+
+
+/* =====================================================
+   COPY PDF PAGES
+===================================================== */
+
+async function addPages(
+    outputPDF,
+    sourcePDF,
+    pageList
+) {
+
+    const indexes =
+        pageList.map(
+            p => p.index
+        );
+
+    const copied =
+        await outputPDF.copyPages(
+
+            sourcePDF,
+
+            indexes
+
+        );
+
+    copied.forEach(page => {
+
+        outputPDF.addPage(page);
+
+    });
+
+}
+
+
+/* =====================================================
+   DOWNLOAD ZIP
+===================================================== */
+
+async function downloadZIP() {
+
+    if (
+
+        !prepared ||
+
+        scanning ||
+
+        !sourceBytes ||
+
+        keepBlankPages === null
+
+    ) {
+
+        return;
+
+    }
+
+    const btn =
+        $("downloadBtn");
+
+    btn.disabled = true;
+
+    try {
+
+        const zip =
+            new JSZip();
+
+        const sourcePDF =
+            await PDFLib.PDFDocument.load(
+                sourceBytes
+            );
+
+        const usedNames =
+            new Set();
+
+
+        for (
+
+            let i = 0;
+
+            i < packets.length;
+
+            i++
+
+        ) {
+
+            const packet =
+                packets[i];
+
+            status(
+
+                "Creating PDF " +
+
+                (i + 1) +
+
+                " of " +
+
+                packets.length
+
+            );
+
+            const output =
+                await PDFLib.PDFDocument.create();
+
+            await addPages(
+
+                output,
+
+                sourcePDF,
+
+                outputPages(
+                    packet.pages
+                )
+
+            );
+
+
+            let name =
+                filename(packet);
+
+            const base =
+                name.replace(
+                    /\.pdf$/i,
+                    ""
+                );
+
+            const folder =
+
+                clean(packet.buCode) +
+
+                " - " +
+
+                clean(packet.buName);
+
+
+            let counter = 2;
+
+            let key =
+
+                (
+                    folder +
+                    "/" +
+                    name
+                ).toLowerCase();
+
+
+            while (
+                usedNames.has(key)
+            ) {
+
+                name =
+
+                    base +
+
+                    " (" +
+
+                    counter++ +
+
+                    ").pdf";
+
+                key =
+
+                    (
+                        folder +
+                        "/" +
+                        name
+                    ).toLowerCase();
+
+            }
+
+            usedNames.add(key);
+
+            zip.folder(folder).file(
+
+                name,
+
+                await output.save()
+
+            );
+
+        }
+
+
+        /* UNASSIGNED PAGES */
+
+        const remaining =
+            outputPages(
+                unassigned
+            );
+
+        if (remaining.length) {
+
+            const output =
+                await PDFLib.PDFDocument.create();
+
+            await addPages(
+
+                output,
+
+                sourcePDF,
+
+                remaining
+
+            );
+
+            zip.folder(
+                "UNASSIGNED"
+            ).file(
+
+                "Unassigned_Pages.pdf",
+
+                await output.save()
+
+            );
+
+        }
+
+
+        /* GENERATE ZIP */
+
+        status(
+            "Preparing ZIP download..."
+        );
+
+        const blob =
+            await zip.generateAsync({
+
+                type:
+                    "blob"
+
+            });
+
+
+        /* DOWNLOAD */
+
+        const url =
+            URL.createObjectURL(blob);
+
+        const a =
+            document.createElement("a");
+
+        a.href =
+            url;
+
+        a.download =
+            "Transport_Papers_Sorted.zip";
+
+        document.body.appendChild(a);
+
+        a.click();
+
+        a.remove();
+
+        setTimeout(
+
+            () =>
+                URL.revokeObjectURL(url),
+
+            30000
+
+        );
+
+        status(
+
+            "Completed! " +
+
+            packets.length +
+
+            " separate PDF files created."
+
+        );
+
+    }
+
+    catch (error) {
+
+        console.error(error);
+
+        alert(
+
+            "Download error: " +
+
+            error.message
+
+        );
+
+        status(
+
+            "ERROR: " +
+
+            error.message
+
+        );
+
+    }
+
+    finally {
+
+        btn.disabled =
+            !prepared;
+
+    }
+
+}
+
+
+/* =====================================================
+   RESET
+===================================================== */
+
+function resetAll() {
+
+    if (scanning) {
+
+        alert(
+            "Please wait until scanning finishes."
+        );
+
+        return;
+
+    }
+
+    packets = [];
+
+    unassigned = [];
+
+    pageRecords = [];
+
+    blankPages = [];
+
+    sourceBytes = null;
+
+    totalDocumentPages = 0;
+
+    prepared = false;
+
+    keepBlankPages = null;
+
+    $("files").value = "";
+
+    $("manualPage").value = "";
+
+    $("results").innerHTML = "";
+
+    $("groupingResults").innerHTML = "";
+
+    $("unassignedList").innerHTML = "";
+
+    $("fileNames").innerHTML = "";
+
+    $("pageDiagnostics").innerHTML = "";
+
+    $("ocrDebug").textContent =
+        "Waiting for OCR...";
+
+    $("bar").style.width =
+        "0%";
+
+    $("blankPanel").style.display =
+        "none";
+
+    $("blankDecision").textContent =
+        "";
+
+    $("totalPackets").textContent =
+        "0";
+
+    $("totalPages").textContent =
+        "0";
+
+    $("unassigned").textContent =
+        "0";
+
+    $("blankCount").textContent =
+        "0";
+
+    $("confirmBtn").disabled =
+        true;
+
+    $("downloadBtn").disabled =
+        true;
+
+    $("addGroupBtn").disabled =
+        true;
+
+    status(
+        "Waiting for PDF..."
+    );
+
+}
+
+
+/* =====================================================
+   BUTTON EVENTS
+===================================================== */
+
+$("scanBtn").addEventListener(
+    "click",
+    startScanning
+);
+
+$("resetBtn").addEventListener(
+    "click",
+    resetAll
+);
+
+$("keepBlankBtn").addEventListener(
+    "click",
+    () => decideBlanks(true)
+);
+
+$("removeBlankBtn").addEventListener(
+    "click",
+    () => decideBlanks(false)
+);
+
+$("addGroupBtn").addEventListener(
+    "click",
+    addManualGroup
+);
+
+$("confirmBtn").addEventListener(
+    "click",
+    confirmGroups
+);
+
+$("downloadBtn").addEventListener(
+    "click",
+    downloadZIP
+);
+
+</script>
+
+</body>
+</html>
+
